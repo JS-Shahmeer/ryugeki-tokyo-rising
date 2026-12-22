@@ -1,0 +1,9 @@
+{
+    "name": "Ryugeki.Runtime",
+    "rootNamespace": "Ryugeki",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}

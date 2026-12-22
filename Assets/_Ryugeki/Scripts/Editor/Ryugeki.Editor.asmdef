@@ -1,0 +1,9 @@
+{
+    "name": "Ryugeki.Editor",
+    "rootNamespace": "Ryugeki.EditorTools",
+    "references": ["Ryugeki.Runtime"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true
+}
