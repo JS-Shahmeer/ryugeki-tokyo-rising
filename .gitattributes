@@ -45,4 +45,7 @@ LightingData.asset  filter=lfs diff=lfs merge=lfs -text
 *[Nn]av[Mm]esh*.asset filter=lfs diff=lfs merge=lfs -text
 
 # Project settings are always text, even when a name matches a rule above.
-ProjectSettings/*.asset -filter -diff -merge text eol=lf
+ProjectSettings/*.asset !filter !diff !merge text eol=lf
+
+# Windows batch files need Windows line endings.
+*.bat text eol=crlf
