@@ -131,6 +131,22 @@ namespace Ryugeki.EditorTools
             Debug.Log($"[Ryugeki] Test scene saved to {ScenePath}. Press Play to try it.");
         }
 
+        // Unity draws white sparkles on lit objects when the platform is Android, the Editor uses
+        // DirectX 11 and the PC has an Intel Iris Xe or UHD 770 GPU. It only affects the Editor,
+        // and DirectX 12 avoids it. This changes nothing in the Android build.
+        [MenuItem(MenuRoot + "4. Use DirectX 12 in Editor", priority = 4)]
+        public static void UseDirectX12InEditor()
+        {
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[]
+            {
+                GraphicsDeviceType.Direct3D12,
+                GraphicsDeviceType.Direct3D11 // Fallback for PCs without DirectX 12.
+            });
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Ryugeki] DirectX 12 is set. Close and reopen Unity to apply it.");
+        }
+
         private static void CreateFighter(string name, float x, float yaw, Material material)
         {
             // The empty root sits at the feet. The visuals are children, so Phase 8 can swap
