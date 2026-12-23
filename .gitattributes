@@ -49,3 +49,6 @@ ProjectSettings/*.asset !filter !diff !merge text eol=lf
 
 # Windows batch files need Windows line endings.
 *.bat text eol=crlf
+
+# Small UI icons are stored directly in Git, not in LFS.
+Assets/_Ryugeki/UI/Touch/*.png -filter -diff -merge -text

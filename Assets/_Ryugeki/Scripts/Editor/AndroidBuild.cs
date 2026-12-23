@@ -22,7 +22,7 @@ namespace Ryugeki.EditorTools
         {
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
-                throw new BuildFailedException("[Ryugeki] No scenes in the build list. Run Ryugeki > Phase 1 > 3 first.");
+                throw new BuildFailedException("[Ryugeki] No scenes in the build list. Run Ryugeki > Build Fight Test Scene first.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
 

@@ -1,7 +1,7 @@
 {
     "name": "Ryugeki.Editor",
     "rootNamespace": "Ryugeki.EditorTools",
-    "references": ["Ryugeki.Runtime"],
+    "references": ["Ryugeki.Runtime", "Unity.InputSystem", "UnityEngine.UI"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
