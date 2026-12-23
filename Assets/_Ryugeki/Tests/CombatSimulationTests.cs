@@ -2,6 +2,11 @@ using System;
 using NUnit.Framework;
 using Ryugeki.Combat;
 using Ryugeki.Controls;
+#if UNITY_5_3_OR_NEWER
+using UnityEngine.TestTools.Constraints;
+// Unity's "Is" includes everything in NUnit's, plus the memory check used below.
+using Is = UnityEngine.TestTools.Constraints.Is;
+#endif
 
 namespace Ryugeki.Tests
 {
@@ -224,7 +229,7 @@ namespace Ryugeki.Tests
         {
             Hold(Right | Up, 200);
 #if UNITY_5_3_OR_NEWER
-            Assert.That(() => StepMany(), UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+            Assert.That(() => StepMany(), Is.Not.AllocatingGCMemory());
 #else
             long before = GC.GetAllocatedBytesForCurrentThread();
             StepMany();
