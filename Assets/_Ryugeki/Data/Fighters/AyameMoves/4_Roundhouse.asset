@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ae16beaad9ec8429318bc10e8946c9, type: 3}
+  m_Name: 4_Roundhouse
+  m_EditorClassIdentifier: Ryugeki.Runtime::Ryugeki.Data.MoveData
+  displayName: Roundhouse
+  move:
+    button: 256
+    needsDown: 0
+    staysLow: 0
+    hitLevel: 0
+    startup: 17
+    active: 3
+    recovery: 18
+    damage: 20
+    chipDamage: 2
+    hitstun: 28
+    blockstun: 13
+    hitPushback: 7000
+    blockPushback: 5000
+    stepIn: 2500
+    hitForward: 11000
+    hitHeight: 14500
+    hitRadius: 2800

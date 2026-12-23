@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Renji
   m_EditorClassIdentifier: Ryugeki.Runtime::Ryugeki.Data.FighterData
   displayName: Renji
+  maxHealth: 180
   movement:
     walkForwardSpeed: 367
     walkBackSpeed: 300
@@ -31,3 +32,12 @@ MonoBehaviour:
     jumpBackSpeed: 330
     gravity: 50
     landingTicks: 3
+  moves:
+  - {fileID: 11400000, guid: 33b44ba8504ea2243aa91019ff164471, type: 2}
+  - {fileID: 11400000, guid: 63d73ad2020cdc2468b68c8dc73b024d, type: 2}
+  - {fileID: 11400000, guid: 477974e36626e484ca1ffdcf849746ae, type: 2}
+  - {fileID: 11400000, guid: 89e71a9b07e86f44fb6e1db060e9596b, type: 2}
+  - {fileID: 11400000, guid: 17c42c9c02ceb7944918f4112509290a, type: 2}
+  - {fileID: 11400000, guid: b0d3f27b8c202c04c9637e5247e982ce, type: 2}
+  - {fileID: 11400000, guid: 8d824f1fd5ef2b748b8f506aac4e441e, type: 2}
+  - {fileID: 11400000, guid: 837f4559e04fea447b884f86ce8f0083, type: 2}

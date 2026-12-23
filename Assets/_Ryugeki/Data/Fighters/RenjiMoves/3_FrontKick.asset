@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31ae16beaad9ec8429318bc10e8946c9, type: 3}
+  m_Name: 3_FrontKick
+  m_EditorClassIdentifier: Ryugeki.Runtime::Ryugeki.Data.MoveData
+  displayName: Front Kick
+  move:
+    button: 128
+    needsDown: 0
+    staysLow: 0
+    hitLevel: 1
+    startup: 15
+    active: 3
+    recovery: 16
+    damage: 16
+    chipDamage: 2
+    hitstun: 22
+    blockstun: 11
+    hitPushback: 5000
+    blockPushback: 4500
+    stepIn: 3000
+    hitForward: 10500
+    hitHeight: 10000
+    hitRadius: 2500

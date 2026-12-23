@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Ayame
   m_EditorClassIdentifier: Ryugeki.Runtime::Ryugeki.Data.FighterData
   displayName: Ayame
+  maxHealth: 180
   movement:
     walkForwardSpeed: 400
     walkBackSpeed: 330
@@ -31,3 +32,12 @@ MonoBehaviour:
     jumpBackSpeed: 330
     gravity: 50
     landingTicks: 3
+  moves:
+  - {fileID: 11400000, guid: 66191eb1662b3b14d86ac1f2664f2334, type: 2}
+  - {fileID: 11400000, guid: 009962c534820e04294fd59ecac4aa49, type: 2}
+  - {fileID: 11400000, guid: 9bf77950fc324214098379a6efb00695, type: 2}
+  - {fileID: 11400000, guid: eff50a4bb801b974c80ff62ccef44f20, type: 2}
+  - {fileID: 11400000, guid: 3a70cf28fcbf0e841b26994b627d521c, type: 2}
+  - {fileID: 11400000, guid: e4a2a103ecc604348aa99e3c8ed5fd53, type: 2}
+  - {fileID: 11400000, guid: 4fa7a8fc2530f32499204b4ea0aaf989, type: 2}
+  - {fileID: 11400000, guid: 78eed4bcc5858f74c9cf35432fc59f72, type: 2}
