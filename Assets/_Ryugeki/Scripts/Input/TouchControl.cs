@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace Ryugeki.Controls
 {
@@ -18,6 +19,9 @@ namespace Ryugeki.Controls
         /// <summary>What is held, plus anything tapped since the last read, so quick taps count.</summary>
         public InputButtons ReadFrame()
         {
+            // If the app loses focus mid-press, the finger-up event may never arrive.
+            if (activePointer != NoPointer && !IsAnythingPressingTheScreen()) Release();
+
             InputButtons result = held | pressedSinceRead;
             pressedSinceRead = InputButtons.None;
             return result;
@@ -25,7 +29,7 @@ namespace Ryugeki.Controls
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (activePointer != NoPointer) return;
+            // The newest finger takes over, so a lost finger-up event can never block the control.
             activePointer = eventData.pointerId;
             OnTouch(eventData);
         }
@@ -54,6 +58,18 @@ namespace Ryugeki.Controls
         }
 
         private void OnDisable() => Release();
+
+        private static bool IsAnythingPressingTheScreen()
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.isPressed) return true;
+            if (Pen.current != null && Pen.current.tip.isPressed) return true;
+
+            Touchscreen screen = Touchscreen.current;
+            if (screen == null) return false;
+            for (int i = 0; i < screen.touches.Count; i++)
+                if (screen.touches[i].press.isPressed) return true;
+            return false;
+        }
 
         private void Release()
         {
