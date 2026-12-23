@@ -35,6 +35,10 @@ namespace Ryugeki.EditorTools
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
+            // Open the scene first. Doing so unloads assets that nothing uses yet, which would
+            // break references to assets loaded earlier.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
             FighterData renji = GetOrCreateFighter("Renji", null);
             FighterData ayame = GetOrCreateFighter("Ayame", movement =>
             {
@@ -45,7 +49,6 @@ namespace Ryugeki.EditorTools
                 movement.FindPropertyRelative("sidestepSpeed").intValue = 800;
             });
 
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.47f, 0.55f);
 
@@ -257,6 +260,7 @@ namespace Ryugeki.EditorTools
         /// <summary>Fills a private [SerializeField] field, like dragging an object into the Inspector.</summary>
         private static void SetReference(Object target, string fieldName, Object value)
         {
+            if (value == null) throw new BuildFailedException($"[Ryugeki] Nothing to assign to {target.GetType().Name}.{fieldName}.");
             var serialized = new SerializedObject(target);
             SerializedProperty property = serialized.FindProperty(fieldName);
             if (property == null) throw new BuildFailedException($"[Ryugeki] {target.GetType().Name} has no field '{fieldName}'.");
