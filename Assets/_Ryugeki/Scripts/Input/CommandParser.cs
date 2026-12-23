@@ -29,6 +29,9 @@ namespace Ryugeki.Controls
 
         /// <summary>1 = into the background, -1 = towards the camera, 0 = none.</summary>
         public int Sidestep;
+
+        /// <summary>Attack buttons pressed this tick. Holding a button attacks only once.</summary>
+        public InputButtons Attack;
     }
 
     /// <summary>Turns raw buttons into fighting commands: taps, holds and double taps.</summary>
@@ -49,7 +52,7 @@ namespace Ryugeki.Controls
             InputButtons forwardButton = opponentIsRight ? InputButtons.Right : InputButtons.Left;
             InputButtons backButton = opponentIsRight ? InputButtons.Left : InputButtons.Right;
 
-            var command = new FighterCommand();
+            var command = new FighterCommand { Attack = pressed & InputButtons.AnyAttack };
             if ((held & forwardButton) != 0) command.Move = 1;
             else if ((held & backButton) != 0) command.Move = -1;
 

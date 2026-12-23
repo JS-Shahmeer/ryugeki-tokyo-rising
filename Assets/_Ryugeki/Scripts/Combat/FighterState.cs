@@ -2,7 +2,7 @@ using Ryugeki.Controls;
 
 namespace Ryugeki.Combat
 {
-    /// <summary>What a fighter is doing. Attacks and hit reactions are added in Phases 3 and 4.</summary>
+    /// <summary>What a fighter is doing. Juggles, knockdowns and throws are added in Phase 4.</summary>
     public enum FighterStateId : byte
     {
         Idle,
@@ -12,7 +12,17 @@ namespace Ryugeki.Combat
         Jump,
         Sidestep,
         Dash,
-        Backdash
+        Backdash,
+        Attack,
+        Hitstun,
+        Blockstun
+    }
+
+    public enum HitResult : byte
+    {
+        None,
+        Hit,
+        Blocked
     }
 
     /// <summary>
@@ -26,11 +36,12 @@ namespace Ryugeki.Combat
         public int Y;
         public int Z;
 
-        // Direction towards the opponent (4,096 = 1).
+        // Direction towards the opponent (4,096 = 1). It is locked during an attack, which is
+        // why a sidestep can make the attack miss.
         public int FaceX;
         public int FaceZ;
 
-        /// <summary>True for the fighter on the left of the screen. Phase 2 has no side switching.</summary>
+        /// <summary>True for the fighter on the left of the screen. There is no side switching.</summary>
         public bool OpponentIsRight;
 
         public FighterStateId State;
@@ -48,6 +59,32 @@ namespace Ryugeki.Combat
 
         /// <summary>1 = into the background, -1 = towards the camera.</summary>
         public int SidestepDirection;
+
+        /// <summary>True while crouched, in any state. High attacks miss and the body is shorter.</summary>
+        public bool IsLow;
+
+        public int Health;
+
+        /// <summary>Position of the current attack in the fighter's move list.</summary>
+        public int MoveIndex;
+
+        /// <summary>True only on ticks when the current attack can hit.</summary>
+        public bool HitboxActive;
+
+        /// <summary>True once the current attack has connected, so it can't hit twice.</summary>
+        public bool AttackConnected;
+
+        public int StunTicks;
+        public int PushTicks;
+        public int PushSpeed;
+
+        /// <summary>The last hit taken, for effects and debugging. HitCount goes up each time.</summary>
+        public HitResult LastResult;
+        public int LastDamage;
+        public int HitCount;
+
+        /// <summary>Ticks since the last hit taken. Used to refill health in training.</summary>
+        public int TicksSinceHit;
 
         public CommandState Commands;
     }

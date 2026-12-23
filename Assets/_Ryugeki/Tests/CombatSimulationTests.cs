@@ -22,6 +22,9 @@ namespace Ryugeki.Tests
         private const InputButtons Up = InputButtons.Up;
         private const InputButtons Down = InputButtons.Down;
 
+        // Every combination of the nine buttons.
+        private const int AllButtons = 511;
+
         private MovementSettings settings;
         private CombatSimulation sim;
 
@@ -29,7 +32,9 @@ namespace Ryugeki.Tests
         public void SetUp()
         {
             settings = new MovementSettings();
-            sim = new CombatSimulation(settings, new MovementSettings());
+            sim = new CombatSimulation(
+                new FighterConfig(settings, DefaultMoves.Create(), 180),
+                new FighterConfig(new MovementSettings(), DefaultMoves.Create(), 180));
         }
 
         private void Hold(InputButtons input1, int ticks, InputButtons input2 = None)
@@ -163,15 +168,13 @@ namespace Ryugeki.Tests
             InputButtons input1 = None, input2 = None;
             for (int i = 0; i < 200000; i++)
             {
-                if (random.Next(6) == 0) input1 = (InputButtons)random.Next(32);
-                if (random.Next(6) == 0) input2 = (InputButtons)random.Next(32);
+                if (random.Next(6) == 0) input1 = (InputButtons)random.Next(AllButtons + 1);
+                if (random.Next(6) == 0) input2 = (InputButtons)random.Next(AllButtons + 1);
                 sim.Step(input1, input2);
 
                 Assert.GreaterOrEqual(Distance(), CombatSimulation.MinDistance - 10);
                 CheckFighter(sim.Fighter1);
                 CheckFighter(sim.Fighter2);
-                Assert.AreEqual(-sim.Fighter1.FaceX, sim.Fighter2.FaceX);
-                Assert.AreEqual(-sim.Fighter1.FaceZ, sim.Fighter2.FaceZ);
             }
         }
 
@@ -180,6 +183,7 @@ namespace Ryugeki.Tests
             Assert.LessOrEqual(Math.Abs(fighter.X), CombatSimulation.StageHalfSize);
             Assert.LessOrEqual(Math.Abs(fighter.Z), CombatSimulation.StageHalfSize);
             Assert.GreaterOrEqual(fighter.Y, 0);
+            Assert.That(fighter.Health, Is.InRange(0, 180));
             Assert.That(FixedMath.Length(fighter.FaceX, fighter.FaceZ),
                 Is.EqualTo(FixedMath.DirectionOne).Within(3));
         }
@@ -189,7 +193,7 @@ namespace Ryugeki.Tests
         {
             var random = new Random(777);
             var inputs = new InputButtons[2000];
-            for (int i = 0; i < inputs.Length; i++) inputs[i] = (InputButtons)random.Next(32);
+            for (int i = 0; i < inputs.Length; i++) inputs[i] = (InputButtons)random.Next(AllButtons + 1);
 
             for (int i = 0; i < 500; i++) sim.Step(inputs[i], inputs[inputs.Length - 1 - i]);
             FighterSimState saved1 = sim.Fighter1, saved2 = sim.Fighter2;
@@ -213,7 +217,7 @@ namespace Ryugeki.Tests
             var random = new Random(99);
             for (int i = 0; i < 5000; i++)
             {
-                var input = (InputButtons)random.Next(32);
+                var input = (InputButtons)random.Next(AllButtons + 1);
                 InputButtons mirrored = input & ~(Left | Right);
                 if ((input & Left) != 0) mirrored |= Right;
                 if ((input & Right) != 0) mirrored |= Left;
@@ -240,7 +244,7 @@ namespace Ryugeki.Tests
 
         private void StepMany()
         {
-            for (int i = 0; i < 10000; i++) sim.Step((InputButtons)(i / 7 % 32), (InputButtons)(i / 5 % 32));
+            for (int i = 0; i < 10000; i++) sim.Step((InputButtons)(i / 7 % 512), (InputButtons)(i / 5 % 512));
         }
     }
 }

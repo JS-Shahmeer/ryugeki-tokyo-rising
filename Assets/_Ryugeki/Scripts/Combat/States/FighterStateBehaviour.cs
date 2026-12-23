@@ -9,7 +9,7 @@ namespace Ryugeki.Combat.States
         /// <summary>True if the player can start a new action from this state.</summary>
         public virtual bool CanAct => false;
 
-        public abstract void Tick(ref FighterSimState fighter, MovementSettings settings,
+        public abstract void Tick(ref FighterSimState fighter, FighterConfig config,
             int opponentX, int opponentZ);
 
         /// <summary>Moves towards the opponent (positive) or away (negative).</summary>

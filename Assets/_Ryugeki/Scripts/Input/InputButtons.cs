@@ -15,7 +15,12 @@ namespace Ryugeki.Controls
         Right = 1 << 1,
         Up = 1 << 2,
         Down = 1 << 3,
-        Dash = 1 << 4
-        // Attack buttons are added in Phase 3.
+        Dash = 1 << 4,
+        LeftPunch = 1 << 5,
+        RightPunch = 1 << 6,
+        LeftKick = 1 << 7,
+        RightKick = 1 << 8,
+
+        AnyAttack = LeftPunch | RightPunch | LeftKick | RightKick
     }
 }

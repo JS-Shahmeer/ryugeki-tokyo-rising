@@ -14,21 +14,26 @@ namespace Ryugeki.Combat
         /// <summary>The closest the two fighters can get, centre to centre: 0.7 metres.</summary>
         public const int MinDistance = 7000;
 
+        /// <summary>Until rounds exist (Phase 5), health refills after this long without a hit.</summary>
+        public const int HealthRefillTicks = 150;
+
         private const int StartDistanceFromCentre = 12500;
 
-        private readonly MovementSettings settings1;
-        private readonly MovementSettings settings2;
+        private readonly FighterConfig config1;
+        private readonly FighterConfig config2;
 
         // Public fields, so callers can read them by reference without copying.
         public FighterSimState Fighter1;
         public FighterSimState Fighter2;
 
         public int TickCount { get; private set; }
+        public FighterConfig Config1 => config1;
+        public FighterConfig Config2 => config2;
 
-        public CombatSimulation(MovementSettings settings1, MovementSettings settings2)
+        public CombatSimulation(FighterConfig config1, FighterConfig config2)
         {
-            this.settings1 = settings1;
-            this.settings2 = settings2;
+            this.config1 = config1;
+            this.config2 = config2;
             Reset();
         }
 
@@ -37,11 +42,13 @@ namespace Ryugeki.Combat
             TickCount = 0;
             Fighter1 = new FighterSimState
             {
-                X = -StartDistanceFromCentre, FaceX = FixedMath.DirectionOne, OpponentIsRight = true
+                X = -StartDistanceFromCentre, FaceX = FixedMath.DirectionOne, OpponentIsRight = true,
+                Health = config1.MaxHealth
             };
             Fighter2 = new FighterSimState
             {
-                X = StartDistanceFromCentre, FaceX = -FixedMath.DirectionOne, OpponentIsRight = false
+                X = StartDistanceFromCentre, FaceX = -FixedMath.DirectionOne, OpponentIsRight = false,
+                Health = config2.MaxHealth
             };
         }
 
@@ -54,14 +61,30 @@ namespace Ryugeki.Combat
             // from being updated first.
             int x1 = Fighter1.X, z1 = Fighter1.Z;
             int x2 = Fighter2.X, z2 = Fighter2.Z;
-            FighterStateMachine.Tick(ref Fighter1, settings1, in command1, x2, z2);
-            FighterStateMachine.Tick(ref Fighter2, settings2, in command2, x1, z1);
+            FighterStateMachine.Tick(ref Fighter1, config1, in command1, x2, z2);
+            FighterStateMachine.Tick(ref Fighter2, config2, in command2, x1, z1);
 
             KeepOnStage(ref Fighter1);
             KeepOnStage(ref Fighter2);
             KeepApart();
             FaceEachOther();
+
+            // Check both attacks before applying either, so two attacks can hit each other.
+            HitResult on2 = HitboxSystem.Check(in Fighter1, config1, in Fighter2, in command2);
+            HitResult on1 = HitboxSystem.Check(in Fighter2, config2, in Fighter1, in command1);
+            HitboxSystem.Apply(on2, ref Fighter1, config1, ref Fighter2, in command2);
+            HitboxSystem.Apply(on1, ref Fighter2, config2, ref Fighter1, in command1);
+
+            RefillHealth(ref Fighter1, config1);
+            RefillHealth(ref Fighter2, config2);
             TickCount++;
+        }
+
+        private static void RefillHealth(ref FighterSimState fighter, FighterConfig config)
+        {
+            if (fighter.Health >= config.MaxHealth) return;
+            fighter.TicksSinceHit++;
+            if (fighter.TicksSinceHit >= HealthRefillTicks) fighter.Health = config.MaxHealth;
         }
 
         private static void KeepOnStage(ref FighterSimState fighter)
@@ -70,24 +93,33 @@ namespace Ryugeki.Combat
             fighter.Z = FixedMath.Clamp(fighter.Z, -StageHalfSize, StageHalfSize);
         }
 
+        private int Distance() => FixedMath.Length(Fighter2.X - Fighter1.X, Fighter2.Z - Fighter1.Z);
+
         /// <summary>Stops the fighters overlapping. It ignores height, so nobody can jump over.</summary>
         private void KeepApart()
         {
-            int overlap = MinDistance - FixedMath.Length(Fighter2.X - Fighter1.X, Fighter2.Z - Fighter1.Z);
+            int distance = Distance();
+            int overlap = MinDistance - distance;
             if (overlap <= 0) return;
 
-            // Uses last tick's facing, which still works if both stand on the same spot.
+            // The direction from fighter 1 to 2. On the same spot there is none, so use the facing.
             int directionX = Fighter1.FaceX, directionZ = Fighter1.FaceZ;
+            if (distance > 0)
+            {
+                directionX = FixedMath.DivideRounded((long)(Fighter2.X - Fighter1.X) * FixedMath.DirectionOne, distance);
+                directionZ = FixedMath.DivideRounded((long)(Fighter2.Z - Fighter1.Z) * FixedMath.DirectionOne, distance);
+            }
+
             int half = (overlap + 1) / 2;
             Push(ref Fighter1, directionX, directionZ, -half);
             Push(ref Fighter2, directionX, directionZ, half);
 
             // If a wall stopped one fighter, the other takes the rest of the push.
-            overlap = MinDistance - FixedMath.Length(Fighter2.X - Fighter1.X, Fighter2.Z - Fighter1.Z);
+            overlap = MinDistance - Distance();
             if (overlap <= 0) return;
             Push(ref Fighter2, directionX, directionZ, overlap);
 
-            overlap = MinDistance - FixedMath.Length(Fighter2.X - Fighter1.X, Fighter2.Z - Fighter1.Z);
+            overlap = MinDistance - Distance();
             if (overlap > 0) Push(ref Fighter1, directionX, directionZ, -overlap);
         }
 
@@ -105,10 +137,20 @@ namespace Ryugeki.Combat
             int length = FixedMath.Length(x, z);
             if (length == 0) return; // Same spot: keep the old facing.
 
-            Fighter1.FaceX = FixedMath.DivideRounded((long)x * FixedMath.DirectionOne, length);
-            Fighter1.FaceZ = FixedMath.DivideRounded((long)z * FixedMath.DirectionOne, length);
-            Fighter2.FaceX = -Fighter1.FaceX;
-            Fighter2.FaceZ = -Fighter1.FaceZ;
+            int faceX = FixedMath.DivideRounded((long)x * FixedMath.DirectionOne, length);
+            int faceZ = FixedMath.DivideRounded((long)z * FixedMath.DirectionOne, length);
+
+            // An attack keeps the direction it started with, so a well-timed sidestep avoids it.
+            if (Fighter1.State != FighterStateId.Attack)
+            {
+                Fighter1.FaceX = faceX;
+                Fighter1.FaceZ = faceZ;
+            }
+            if (Fighter2.State != FighterStateId.Attack)
+            {
+                Fighter2.FaceX = -faceX;
+                Fighter2.FaceZ = -faceZ;
+            }
         }
     }
 }

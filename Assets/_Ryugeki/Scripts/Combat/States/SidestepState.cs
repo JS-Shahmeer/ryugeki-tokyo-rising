@@ -3,8 +3,9 @@ namespace Ryugeki.Combat.States
     /// <summary>Circles around the opponent, keeping the same distance.</summary>
     public sealed class SidestepState : FighterStateBehaviour
     {
-        public override void Tick(ref FighterSimState fighter, MovementSettings settings, int opponentX, int opponentZ)
+        public override void Tick(ref FighterSimState fighter, FighterConfig config, int opponentX, int opponentZ)
         {
+            MovementSettings settings = config.Movement;
             if (fighter.StateTicks < settings.sidestepTicks)
                 Circle(ref fighter, settings.sidestepSpeed * fighter.SidestepDirection, opponentX, opponentZ);
 

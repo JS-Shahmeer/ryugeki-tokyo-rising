@@ -28,7 +28,7 @@ namespace Ryugeki.Core
 
         private void Awake()
         {
-            simulation = new CombatSimulation(fighter1.Data.Movement, fighter2.Data.Movement);
+            simulation = new CombatSimulation(fighter1.Data.CreateConfig(), fighter2.Data.CreateConfig());
             previous1 = simulation.Fighter1;
             previous2 = simulation.Fighter2;
         }
@@ -46,8 +46,8 @@ namespace Ryugeki.Core
             }
 
             float blend = unusedTime * TicksPerSecond;
-            fighter1.Render(in previous1, in simulation.Fighter1, blend);
-            fighter2.Render(in previous2, in simulation.Fighter2, blend);
+            fighter1.Render(in previous1, in simulation.Fighter1, simulation.Config1, blend);
+            fighter2.Render(in previous2, in simulation.Fighter2, simulation.Config2, blend);
         }
     }
 }

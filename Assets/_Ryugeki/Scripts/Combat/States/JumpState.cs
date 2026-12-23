@@ -3,8 +3,9 @@ namespace Ryugeki.Combat.States
     /// <summary>Startup on the ground, a fixed arc in the air, then a short landing.</summary>
     public sealed class JumpState : FighterStateBehaviour
     {
-        public override void Tick(ref FighterSimState fighter, MovementSettings settings, int opponentX, int opponentZ)
+        public override void Tick(ref FighterSimState fighter, FighterConfig config, int opponentX, int opponentZ)
         {
+            MovementSettings settings = config.Movement;
             if (fighter.LandingTicks > 0)
             {
                 fighter.LandingTicks--;

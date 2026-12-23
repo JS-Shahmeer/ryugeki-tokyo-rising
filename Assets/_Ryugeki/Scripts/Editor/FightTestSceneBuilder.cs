@@ -7,8 +7,10 @@ using Ryugeki.Data;
 using Ryugeki.UI;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
@@ -40,6 +42,7 @@ namespace Ryugeki.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
             FighterData renji = GetOrCreateFighter("Renji", null);
+            AddDefaultMoves(renji, "Renji");
             FighterData ayame = GetOrCreateFighter("Ayame", movement =>
             {
                 // Ayame is the faster, more evasive fighter.
@@ -48,6 +51,7 @@ namespace Ryugeki.EditorTools
                 movement.FindPropertyRelative("dashSpeed").intValue = 980;
                 movement.FindPropertyRelative("sidestepSpeed").intValue = 800;
             });
+            AddDefaultMoves(ayame, "Ayame");
 
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.45f, 0.47f, 0.55f);
@@ -56,13 +60,18 @@ namespace Ryugeki.EditorTools
             FighterController fighter1 = CreateFighter("Fighter_P1", -1.25f, 90f, renji, GetOrCreateMaterial("M_Player1", "#E63B2E"));
             FighterController fighter2 = CreateFighter("Fighter_P2", 1.25f, -90f, ayame, GetOrCreateMaterial("M_Player2", "#3FE0FF"));
 
-            TouchControl[] touchControls = CreateTouchUi();
-            AddPlayerInput(fighter1, true, touchControls);
-            AddPlayerInput(fighter2, false, new TouchControl[0]);
+            RectTransform screen = CreateTouchCanvas();
+            SetReference(fighter1, "inputSource", AddPlayerInput(fighter1, true, CreateTouchControls(screen)));
+            PlayerInputSource keyboard2 = AddPlayerInput(fighter2, false, new TouchControl[0]);
 
             var combatTick = new GameObject("CombatTick").AddComponent<CombatTick>();
             SetReference(combatTick, "fighter1", fighter1);
             SetReference(combatTick, "fighter2", fighter2);
+
+            var dummy = fighter2.gameObject.AddComponent<TrainingDummyInput>();
+            SetReference(dummy, "combatTick", combatTick);
+            SetReference(dummy, "keyboard", keyboard2);
+            SetReference(fighter2, "inputSource", dummy);
 
             Camera camera = Camera.main;
             camera.transform.SetPositionAndRotation(new Vector3(0f, 1.9f, -6f), Quaternion.Euler(8f, 0f, 0f));
@@ -75,7 +84,13 @@ namespace Ryugeki.EditorTools
 
             var devTools = new GameObject("DevTools");
             devTools.AddComponent<FpsOverlay>();
-            SetReference(devTools.AddComponent<CombatDebugOverlay>(), "combatTick", combatTick);
+            var overlay = devTools.AddComponent<CombatDebugOverlay>();
+            SetReference(overlay, "combatTick", combatTick);
+            SetReference(overlay, "dummy", dummy);
+
+            HitboxView hitboxView = CreateHitboxView(combatTick);
+            CreateToolButton("BoxButton", screen, "T_Box", -110f, hitboxView.Toggle);
+            CreateToolButton("DummyButton", screen, "T_Dummy", -270f, dummy.NextMode);
 
             // Exceptions make a command-line run fail instead of looking successful.
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -128,13 +143,18 @@ namespace Ryugeki.EditorTools
             marker.transform.localPosition = new Vector3(0f, 1.45f, 0.32f);
             marker.transform.localScale = new Vector3(0.15f, 0.15f, 0.25f);
 
+            GameObject limb = CreatePrimitive(PrimitiveType.Cube, "Limb", root.transform, material);
+            limb.SetActive(false);
+
             var controller = root.AddComponent<FighterController>();
             SetReference(controller, "data", data);
             SetReference(controller, "visual", visual);
+            SetReference(controller, "limb", limb.transform);
+            SetReference(controller, "body", body.GetComponent<MeshRenderer>());
             return controller;
         }
 
-        private static void AddPlayerInput(FighterController fighter, bool isPlayerOne, TouchControl[] touchControls)
+        private static PlayerInputSource AddPlayerInput(FighterController fighter, bool isPlayerOne, TouchControl[] touchControls)
         {
             var source = fighter.gameObject.AddComponent<PlayerInputSource>();
             var serialized = new SerializedObject(source);
@@ -144,11 +164,10 @@ namespace Ryugeki.EditorTools
             for (int i = 0; i < touchControls.Length; i++)
                 list.GetArrayElementAtIndex(i).objectReferenceValue = touchControls[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            SetReference(fighter, "inputSource", source);
+            return source;
         }
 
-        private static TouchControl[] CreateTouchUi()
+        private static RectTransform CreateTouchCanvas()
         {
             // The EventSystem sends touches to UI objects.
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -168,19 +187,71 @@ namespace Ryugeki.EditorTools
             safeRect.anchorMin = Vector2.zero;
             safeRect.anchorMax = Vector2.one;
             safeRect.offsetMin = safeRect.offsetMax = Vector2.zero;
+            return safeRect;
+        }
 
+        private static TouchControl[] CreateTouchControls(RectTransform safeRect)
+        {
             Image pad = CreateImage("MovePad", safeRect, "T_TouchPad", Vector2.zero, new Vector2(270f, 260f), 400f, new Color(1f, 1f, 1f, 0.55f));
             Image thumb = CreateImage("Thumb", pad.transform, "T_TouchThumb", new Vector2(0.5f, 0.5f), Vector2.zero, 140f, new Color(1f, 1f, 1f, 0.5f));
             thumb.raycastTarget = false; // Touches should reach the pad underneath.
             var touchPad = pad.gameObject.AddComponent<TouchPad>();
             SetReference(touchPad, "thumb", thumb.rectTransform);
 
-            Color cyan = ParseColor("#3FE0FF");
-            cyan.a = 0.8f;
-            Image dash = CreateImage("DashButton", safeRect, "T_DashButton", new Vector2(1f, 0f), new Vector2(-230f, 230f), 220f, cyan);
-            var dashButton = dash.gameObject.AddComponent<TouchButton>();
+            return new TouchControl[]
+            {
+                touchPad,
+                CreateTouchButton("DashButton", safeRect, "T_DashButton", new Vector2(-610f, 160f), "#3FE0FF", InputButtons.Dash),
+                CreateTouchButton("LeftPunchButton", safeRect, "T_LP", new Vector2(-370f, 390f), "#FFB7C5", InputButtons.LeftPunch),
+                CreateTouchButton("RightPunchButton", safeRect, "T_RP", new Vector2(-150f, 390f), "#FFB7C5", InputButtons.RightPunch),
+                CreateTouchButton("LeftKickButton", safeRect, "T_LK", new Vector2(-370f, 160f), "#D4AF37", InputButtons.LeftKick),
+                CreateTouchButton("RightKickButton", safeRect, "T_RK", new Vector2(-150f, 160f), "#D4AF37", InputButtons.RightKick)
+            };
+        }
 
-            return new TouchControl[] { touchPad, dashButton };
+        private static TouchButton CreateTouchButton(string name, Transform parent, string spriteName,
+            Vector2 position, string hex, InputButtons button)
+        {
+            Color color = ParseColor(hex);
+            color.a = 0.85f;
+            Image image = CreateImage(name, parent, spriteName, new Vector2(1f, 0f), position, 200f, color);
+            var touchButton = image.gameObject.AddComponent<TouchButton>();
+            var serialized = new SerializedObject(touchButton);
+            serialized.FindProperty("button").intValue = (int)button;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return touchButton;
+        }
+
+        /// <summary>A small button at the top right that calls a method when tapped, like onClick in React.</summary>
+        private static void CreateToolButton(string name, Transform parent, string spriteName, float x, UnityAction onClick)
+        {
+            Image image = CreateImage(name, parent, spriteName, Vector2.one, new Vector2(x, -90f), 140f, new Color(1f, 1f, 1f, 0.7f));
+            var button = image.gameObject.AddComponent<Button>();
+            // Without navigation the button is never "selected", so the gamepad can't press it by accident.
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            UnityEventTools.AddPersistentListener(button.onClick, onClick);
+        }
+
+        private static HitboxView CreateHitboxView(CombatTick combatTick)
+        {
+            Material hurtMaterial = GetOrCreateMaterial("M_Hurtbox", "#40FF7040", true);
+            Material hitMaterial = GetOrCreateMaterial("M_Hitbox", "#FF2020A0", true);
+            var view = new GameObject("HitboxView").AddComponent<HitboxView>();
+            SetReference(view, "combatTick", combatTick);
+            for (int i = 1; i <= 2; i++)
+            {
+                SetReference(view, "hurtbox" + i, CreateBoxShape(PrimitiveType.Cylinder, "Hurtbox" + i, view.transform, hurtMaterial));
+                SetReference(view, "hitbox" + i, CreateBoxShape(PrimitiveType.Sphere, "Hitbox" + i, view.transform, hitMaterial));
+            }
+            return view;
+        }
+
+        private static Transform CreateBoxShape(PrimitiveType type, string name, Transform parent, Material material)
+        {
+            GameObject shape = CreatePrimitive(type, name, parent, material);
+            shape.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            shape.SetActive(false);
+            return shape.transform;
         }
 
         private static Image CreateImage(string name, Transform parent, string spriteName, Vector2 anchor,
@@ -231,6 +302,39 @@ namespace Ryugeki.EditorTools
             return data;
         }
 
+        /// <summary>Gives a fighter the basic attacks. Existing assets are kept, so tuning isn't lost.</summary>
+        private static void AddDefaultMoves(FighterData fighter, string fighterName)
+        {
+            var fighterObject = new SerializedObject(fighter);
+            SerializedProperty list = fighterObject.FindProperty("moves");
+            if (list.arraySize > 0) return;
+
+            string folder = $"{FighterFolder}/{fighterName}Moves";
+            Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+
+            AttackMove[] defaults = DefaultMoves.Create();
+            list.arraySize = defaults.Length;
+            for (int i = 0; i < defaults.Length; i++)
+            {
+                string path = $"{folder}/{i + 1}_{DefaultMoves.Names[i]}.asset";
+                var data = AssetDatabase.LoadAssetAtPath<MoveData>(path);
+                if (data == null)
+                {
+                    data = ScriptableObject.CreateInstance<MoveData>();
+                    // JsonUtility copies every field, like Object.assign in JavaScript.
+                    JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(defaults[i]), data.Move);
+                    var moveObject = new SerializedObject(data);
+                    moveObject.FindProperty("displayName").stringValue = ObjectNames.NicifyVariableName(DefaultMoves.Names[i]);
+                    moveObject.ApplyModifiedPropertiesWithoutUndo();
+                    AssetDatabase.CreateAsset(data, path);
+                }
+                list.GetArrayElementAtIndex(i).objectReferenceValue = data;
+            }
+            fighterObject.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(fighter);
+        }
+
         private static GameObject CreatePrimitive(PrimitiveType type, string name, Transform parent, Material material)
         {
             GameObject primitive = GameObject.CreatePrimitive(type);
@@ -243,18 +347,33 @@ namespace Ryugeki.EditorTools
             return primitive;
         }
 
-        private static Material GetOrCreateMaterial(string name, string hex)
+        private static Material GetOrCreateMaterial(string name, string hex, bool isTransparent = false)
         {
             string path = $"{MaterialFolder}/{name}.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing != null) return existing;
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) throw new BuildFailedException("[Ryugeki] URP Lit shader not found.");
+            string shaderName = isTransparent ? "Universal Render Pipeline/Unlit" : "Universal Render Pipeline/Lit";
+            Shader shader = Shader.Find(shaderName);
+            if (shader == null) throw new BuildFailedException($"[Ryugeki] Shader not found: {shaderName}");
             var material = new Material(shader);
             material.SetColor("_BaseColor", ParseColor(hex));
+            if (isTransparent) MakeTransparent(material);
             AssetDatabase.CreateAsset(material, path);
             return material;
+        }
+
+        /// <summary>The same settings the Inspector applies when Surface Type is set to Transparent.</summary>
+        private static void MakeTransparent(Material material)
+        {
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
         }
 
         /// <summary>Fills a private [SerializeField] field, like dragging an object into the Inspector.</summary>

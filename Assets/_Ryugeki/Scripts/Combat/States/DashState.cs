@@ -6,8 +6,9 @@ namespace Ryugeki.Combat.States
         private readonly int direction;
         public DashState(int direction) => this.direction = direction;
 
-        public override void Tick(ref FighterSimState fighter, MovementSettings settings, int opponentX, int opponentZ)
+        public override void Tick(ref FighterSimState fighter, FighterConfig config, int opponentX, int opponentZ)
         {
+            MovementSettings settings = config.Movement;
             bool forward = direction > 0;
             int moveTicks = forward ? settings.dashTicks : settings.backdashTicks;
             int totalTicks = moveTicks + (forward ? settings.dashRecoveryTicks : settings.backdashRecoveryTicks);
