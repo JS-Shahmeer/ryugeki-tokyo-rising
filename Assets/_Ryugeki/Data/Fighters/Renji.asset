@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8de991c9695d59146b091129c38db80c, type: 3}
+  m_Name: Renji
+  m_EditorClassIdentifier: Ryugeki.Runtime::Ryugeki.Data.FighterData
+  displayName: Renji
+  movement:
+    walkForwardSpeed: 367
+    walkBackSpeed: 300
+    dashSpeed: 900
+    dashTicks: 14
+    dashRecoveryTicks: 4
+    backdashSpeed: 1000
+    backdashTicks: 12
+    backdashRecoveryTicks: 8
+    sidestepSpeed: 700
+    sidestepTicks: 13
+    sidestepRecoveryTicks: 4
+    jumpStartupTicks: 4
+    jumpVelocity: 1000
+    jumpForwardSpeed: 380
+    jumpBackSpeed: 330
+    gravity: 50
+    landingTicks: 3
